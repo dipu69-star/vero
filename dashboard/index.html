@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vero Admin Dashboard</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b0f17;color:#e6edf3;min-height:100vh}
+  a{color:#fb542b}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+  header{display:flex;align-items:center;gap:12px;padding:14px 0 20px;flex-wrap:wrap}
+  .logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#fb542b,#ff8a5c);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:#fff}
+  h1{font-size:22px} .sub{color:#8b98a9;font-size:13px}
+  .spacer{flex:1}
+  button{background:#fb542b;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer}
+  button.ghost{background:#1a2233;color:#e6edf3;border:1px solid #2a364d}
+  button:disabled{opacity:.55;cursor:wait}
+  .card{background:#121926;border:1px solid #1f2a3f;border-radius:14px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:14px}
+  .stat .n{font-size:32px;font-weight:800;line-height:1.1}
+  .stat .l{color:#8b98a9;font-size:13px;margin-top:4px}
+  .stat .l b{color:#c7d2e0;font-weight:600}
+  h2{font-size:16px;margin-bottom:12px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+  @media(max-width:760px){.cols{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #1f2a3f;white-space:nowrap}
+  th{color:#8b98a9;font-weight:600}
+  .tblwrap{overflow-x:auto}
+  .bar-row{display:flex;align-items:center;gap:10px;font-size:13px;margin:7px 0}
+  .bar-row .name{width:110px;color:#c7d2e0;overflow:hidden;text-overflow:ellipsis}
+  .bar{flex:1;height:10px;background:#1a2233;border-radius:6px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#fb542b,#ff8a5c);border-radius:6px}
+  .bar-row .v{width:52px;text-align:right;color:#8b98a9}
+  #login{max-width:400px;margin:8vh auto 0}
+  #login .card{padding:28px}
+  label{display:block;font-size:13px;color:#8b98a9;margin:14px 0 6px}
+  input{width:100%;background:#0b0f17;border:1px solid #2a364d;border-radius:10px;color:#e6edf3;padding:12px;font-size:15px}
+  input:focus{outline:2px solid #fb542b;border-color:transparent}
+  #login button{width:100%;margin-top:20px;padding:13px}
+  .err{color:#ff7b72;font-size:13px;margin-top:12px;min-height:18px}
+  .hidden{display:none!important}
+  .muted{color:#8b98a9;font-size:13px}
+  canvas{width:100%;height:220px;display:block}
+  .pill{display:inline-block;background:#1a2233;border:1px solid #2a364d;border-radius:999px;padding:2px 10px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">V</div>
+    <div><h1>Vero Admin Dashboard</h1><div class="sub">অডিয়েন্স ও ব্যবহারের হিসাব · Audience &amp; usage</div></div>
+    <div class="spacer"></div>
+    <span id="who" class="pill hidden"></span>
+    <button id="refreshBtn" class="ghost hidden">↻ Refresh · রিফ্রেশ</button>
+    <button id="logoutBtn" class="ghost hidden">Logout</button>
+  </header>
+
+  <!-- Login gate -->
+  <section id="login">
+    <div class="card">
+      <h2>Admin Login · অ্যাডমিন লগইন</h2>
+      <p class="muted">শুধু অ্যাডমিন অ্যাকাউন্ট দিয়ে ঢোকা যাবে।</p>
+      <label for="email">Email / Username</label>
+      <input id="email" type="text" autocomplete="username" placeholder="dipu  অথবা  you@gmail.com">
+      <label for="pass">Password · পাসওয়ার্ড</label>
+      <input id="pass" type="password" autocomplete="current-password" placeholder="••••••••">
+      <button id="loginBtn">Login · ঢুকুন</button>
+      <div class="err" id="loginErr"></div>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <main id="dash" class="hidden">
+    <div class="grid">
+      <div class="card stat"><div class="n" id="sAudience">–</div><div class="l"><b>Total audience</b> · মোট অডিয়েন্স (unique device)</div></div>
+      <div class="card stat"><div class="n" id="sLogins">–</div><div class="l"><b>Logins</b> · লগইন (<span id="sLoginUsers">–</span> unique user)</div></div>
+      <div class="card stat"><div class="n" id="sToday">–</div><div class="l"><b>Opens today</b> · আজ খুলেছে</div></div>
+      <div class="card stat"><div class="n" id="s7d">–</div><div class="l"><b>Opens 7 days</b> · ৭ দিনে</div></div>
+      <div class="card stat"><div class="n" id="s30d">–</div><div class="l"><b>Opens 30 days</b> · ৩০ দিনে</div></div>
+      <div class="card stat"><div class="n" id="sInstalls">–</div><div class="l"><b>New installs</b> · নতুন ইনস্টল</div></div>
+      <div class="card stat"><div class="n" id="sSearches">–</div><div class="l"><b>Searches</b> · সার্চ</div></div>
+      <div class="card stat"><div class="n" id="sTabs">–</div><div class="l"><b>Tabs opened</b> · ট্যাব খোলা</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h2>App opens — last 14 days · গত ১৪ দিনে অ্যাপ খোলা</h2>
+      <canvas id="chart" width="1080" height="220"></canvas>
+    </div>
+
+    <div class="cols">
+      <div class="card"><h2>Platform · প্ল্যাটফর্ম</h2><div id="platforms"></div></div>
+      <div class="card"><h2>Version · ভার্সন</h2><div id="versions"></div></div>
+    </div>
+
+    <div class="card">
+      <h2>Recent events · সাম্প্রতিক ঘটনা <span class="muted" id="evCount"></span></h2>
+      <div class="tblwrap"><table>
+        <thead><tr><th>Time · সময়</th><th>Event</th><th>Platform</th><th>Version</th><th>Device</th><th>User</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p class="muted" id="emptyNote" style="margin-top:10px"></p>
+    </div>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* Vero Admin Dashboard — Firebase project kairox-782bb.
+   Login: Firebase Auth REST. Access only if admins/{uid} exists.
+   Data: Firestore collection "veroEvents" (read-only here).
+   Expected event fields: type (app_open|login|install|search|tab_open|...),
+   deviceId, uid (optional), platform (android|windows|web), version, ts
+   (Firestore timestamp or epoch millis). */
+const API_KEY = "AIzaSyBBbLWSdNbvBF5Ew5q9qr031xrj8zuwwtA";
+const PROJECT = "kairox-782bb";
+const FS = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents";
+const $ = id => document.getElementById(id);
+let session = null;
+try { session = JSON.parse(sessionStorage.getItem("veroAdmin") || "null"); } catch (e) { session = null; }
+
+function saveSession() {
+  if (session) sessionStorage.setItem("veroAdmin", JSON.stringify(session));
+  else sessionStorage.removeItem("veroAdmin");
+}
+function showDash(on) {
+  $("login").classList.toggle("hidden", on);
+  $("dash").classList.toggle("hidden", !on);
+  $("refreshBtn").classList.toggle("hidden", !on);
+  $("logoutBtn").classList.toggle("hidden", !on);
+  $("who").classList.toggle("hidden", !on);
+  if (on && session) $("who").textContent = session.email;
+}
+
+async function login() {
+  const btn = $("loginBtn"), err = $("loginErr");
+  err.textContent = ""; btn.disabled = true; btn.textContent = "Checking…";
+  try {
+    let email = $("email").value.trim();
+    if (email && email.indexOf("@") === -1) email = email + "@kairox.admin"; // admin username, same as panel
+    const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: $("pass").value, returnSecureToken: true })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error((d.error && d.error.message) || "Login failed");
+    // Admin gate: admins/{uid} must exist
+    const a = await fetch(FS + "/admins/" + encodeURIComponent(d.localId), {
+      headers: { Authorization: "Bearer " + d.idToken }
+    });
+    if (a.status === 404) throw new Error("এই অ্যাকাউন্ট অ্যাডমিন নয় (not an admin account).");
+    if (!a.ok) throw new Error("Admin check failed (" + a.status + "). Rules-এ admins পড়ার অনুমতি আছে কিনা দেখুন।");
+    session = { idToken: d.idToken, uid: d.localId, email: d.email, exp: Date.now() + (parseInt(d.expiresIn, 10) - 60) * 1000 };
+    saveSession(); showDash(true); await loadData();
+  } catch (e) {
+    err.textContent = friendly(e.message);
+  } finally { btn.disabled = false; btn.textContent = "Login · ঢুকুন"; }
+}
+function friendly(m) {
+  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m)) return "Email/username বা পাসওয়ার্ড ভুল।";
+  if (/TOO_MANY_ATTEMPTS/.test(m)) return "অনেকবার ভুল হয়েছে — কিছুক্ষণ পরে চেষ্টা করুন।";
+  return m;
+}
+$("loginBtn").addEventListener("click", login);
+$("pass").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+$("logoutBtn").addEventListener("click", () => { session = null; saveSession(); showDash(false); });
+$("refreshBtn").addEventListener("click", loadData);
+
+/* ---- Firestore value helpers ---- */
+function val(f) {
+  if (!f) return null;
+  if (f.stringValue !== undefined) return f.stringValue;
+  if (f.integerValue !== undefined) return Number(f.integerValue);
+  if (f.doubleValue !== undefined) return f.doubleValue;
+  if (f.booleanValue !== undefined) return f.booleanValue;
+  if (f.timestampValue !== undefined) return Date.parse(f.timestampValue);
+  return null;
+}
+function evTime(e) {
+  let t = e.ts;
+  if (typeof t === "string") t = Date.parse(t);
+  if (t && t < 1e12) t = t * 1000; // seconds → millis
+  return t || 0;
+}
+
+async function fetchEvents() {
+  const out = []; let pageToken = "";
+  for (let page = 0; page < 40; page++) {           // safety cap: 40 × 300 = 12,000 events
+    const url = FS + "/veroEvents?pageSize=300&orderBy=" + encodeURIComponent("ts desc") +
+      (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : "");
+    const r = await fetch(url, { headers: { Authorization: "Bearer " + session.idToken } });
+    if (r.status === 401 || r.status === 403) throw new Error("PERMISSION");
+    if (!r.ok) throw new Error("Firestore " + r.status);
+    const d = await r.json();
+    (d.documents || []).forEach(doc => {
+      const f = doc.fields || {}, e = {};
+      Object.keys(f).forEach(k => { e[k] = val(f[k]); });
+      out.push(e);
+    });
+    pageToken = d.nextPageToken || "";
+    if (!pageToken) break;
+  }
+  return out;
+}
+
+async function loadData() {
+  const btn = $("refreshBtn"); btn.disabled = true; btn.textContent = "Loading…";
+  try {
+    const evs = await fetchEvents();
+    render(evs);
+  } catch (e) {
+    if (e.message === "PERMISSION") {
+      $("emptyNote").textContent = "veroEvents পড়ার অনুমতি নেই — Firestore rules-এ veroEvents snippet যোগ করা হয়েছে কিনা দেখুন (firestore-rules-vero.txt), অথবা আবার login করুন।";
+      if (session && Date.now() > session.exp) { session = null; saveSession(); showDash(false); }
+    } else $("emptyNote").textContent = "ডেটা আনা যায়নি: " + e.message;
+  } finally { btn.disabled = false; btn.textContent = "↻ Refresh · রিফ্রেশ"; }
+}
+
+function render(evs) {
+  const now = Date.now(), DAY = 864e5;
+  const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+  const devices = new Set(), loginUsers = new Set();
+  let logins = 0, today = 0, d7 = 0, d30 = 0, installs = 0, searches = 0, tabs = 0;
+  const platforms = {}, versions = {}, perDay = new Array(14).fill(0);
+  evs.forEach(e => {
+    const t = evTime(e), type = String(e.type || "");
+    if (e.deviceId) devices.add(String(e.deviceId));
+    if (type === "login") { logins++; if (e.uid) loginUsers.add(String(e.uid)); }
+    if (type === "install" || type === "first_open") installs++;
+    if (type === "search") searches++;
+    if (type === "tab_open") tabs++;
+    if (type === "app_open") {
+      if (t >= startToday.getTime()) today++;
+      if (t >= now - 7 * DAY) d7++;
+      if (t >= now - 30 * DAY) d30++;
+      const ago = Math.floor((startToday.getTime() - new Date(t).setHours(0,0,0,0)) / DAY);
+      if (ago >= 0 && ago < 14) perDay[13 - ago]++;
+    }
+    if (e.platform) platforms[e.platform] = (platforms[e.platform] || 0) + 1;
+    if (e.version) versions[e.version] = (versions[e.version] || 0) + 1;
+  });
+  $("sAudience").textContent = devices.size.toLocaleString();
+  $("sLogins").textContent = logins.toLocaleString();
+  $("sLoginUsers").textContent = loginUsers.size.toLocaleString();
+  $("sToday").textContent = today.toLocaleString();
+  $("s7d").textContent = d7.toLocaleString();
+  $("s30d").textContent = d30.toLocaleString();
+  $("sInstalls").textContent = installs.toLocaleString();
+  $("sSearches").textContent = searches.toLocaleString();
+  $("sTabs").textContent = tabs.toLocaleString();
+  $("evCount").textContent = "(" + evs.length.toLocaleString() + " events loaded)";
+  drawChart(perDay);
+  drawBars($("platforms"), platforms);
+  drawBars($("versions"), versions);
+  const tb = $("rows"); tb.innerHTML = "";
+  evs.slice(0, 50).forEach(e => {
+    const tr = document.createElement("tr");
+    [fmtTime(evTime(e)), e.type || "—", e.platform || "—", e.version || "—",
+     short(e.deviceId), short(e.uid)].forEach(v => {
+      const td = document.createElement("td"); td.textContent = v; tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  $("emptyNote").textContent = evs.length ? "" :
+    "এখনো কোনো event নেই। Vero অ্যাপ থেকে event পাঠানো শুরু হলে এখানে সব দেখা যাবে।";
+}
+function short(s) { s = s ? String(s) : "—"; return s.length > 10 ? s.slice(0, 10) + "…" : s; }
+function fmtTime(t) {
+  if (!t) return "—";
+  const d = new Date(t);
+  return d.toLocaleDateString("en-GB") + " " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+}
+function drawBars(el, obj) {
+  el.innerHTML = "";
+  const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (!entries.length) { el.innerHTML = '<p class="muted">—</p>'; return; }
+  const max = entries[0][1];
+  entries.forEach(([name, v]) => {
+    const row = document.createElement("div"); row.className = "bar-row";
+    const n = document.createElement("span"); n.className = "name"; n.textContent = name;
+    const bar = document.createElement("span"); bar.className = "bar";
+    const fill = document.createElement("i"); fill.style.width = Math.max(3, v / max * 100) + "%";
+    bar.appendChild(fill);
+    const vv = document.createElement("span"); vv.className = "v"; vv.textContent = v.toLocaleString();
+    row.append(n, bar, vv); el.appendChild(row);
+  });
+}
+function drawChart(data) {
+  const c = $("chart"), ctx = c.getContext("2d");
+  const W = c.width, H = c.height, pad = 34, base = H - 30;
+  ctx.clearRect(0, 0, W, H);
+  const max = Math.max(1, ...data);
+  ctx.strokeStyle = "#2a364d"; ctx.beginPath(); ctx.moveTo(pad, base); ctx.lineTo(W - 8, base); ctx.stroke();
+  const bw = (W - pad - 16) / data.length;
+  ctx.font = "12px Inter, sans-serif"; ctx.textAlign = "center";
+  data.forEach((v, i) => {
+    const h = (base - 26) * v / max, x = pad + 8 + i * bw;
+    const g = ctx.createLinearGradient(0, base - h, 0, base);
+    g.addColorStop(0, "#ff8a5c"); g.addColorStop(1, "#fb542b");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.roundRect(x + 3, base - h, bw - 6, h, 5); ctx.fill();
+    ctx.fillStyle = "#e6edf3"; ctx.fillText(String(v), x + bw / 2, base - h - 6);
+    const d = new Date(); d.setDate(d.getDate() - (13 - i));
+    ctx.fillStyle = "#8b98a9";
+    ctx.fillText(d.getDate() + "/" + (d.getMonth() + 1), x + bw / 2, base + 18);
+  });
+}
+
+/* Restore session if still valid */
+if (session && session.idToken && Date.now() < session.exp) { showDash(true); loadData(); }
+else { session = null; saveSession(); showDash(false); }
+</script>
+</body>
+</html>
