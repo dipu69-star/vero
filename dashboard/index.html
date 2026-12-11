@@ -44,6 +44,10 @@
   .muted{color:#8b98a9;font-size:13px}
   canvas{width:100%;height:220px;display:block}
   .pill{display:inline-block;background:#1a2233;border:1px solid #2a364d;border-radius:999px;padding:2px 10px;font-size:12px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tabs button{background:#121926;color:#c7d2e0;border:1px solid #2a364d;border-radius:999px;padding:9px 20px}
+  .tabs button.active{background:#fb542b;color:#fff;border-color:#fb542b}
+  .tabs button .cnt{opacity:.75;font-size:12px;margin-left:6px}
 </style>
 </head>
 <body>
@@ -73,6 +77,12 @@
 
   <!-- Dashboard -->
   <main id="dash" class="hidden">
+    <nav class="tabs" id="platformTabs" aria-label="Platform">
+      <button data-platform="all" class="active">সব (All)</button>
+      <button data-platform="android">Android</button>
+      <button data-platform="windows">PC (Windows)</button>
+      <button data-platform="web" class="hidden">Web</button>
+    </nav>
     <div class="grid">
       <div class="card stat"><div class="n" id="sAudience">–</div><div class="l"><b>Total audience</b> · মোট অডিয়েন্স (unique device)</div></div>
       <div class="card stat"><div class="n" id="sLogins">–</div><div class="l"><b>Logins</b> · লগইন (<span id="sLoginUsers">–</span> unique user)</div></div>
@@ -118,6 +128,8 @@ const PROJECT = "kairox-782bb";
 const FS = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents";
 const $ = id => document.getElementById(id);
 let session = null;
+let allEvents = [];
+let activePlatform = "all";
 try { session = JSON.parse(sessionStorage.getItem("veroAdmin") || "null"); } catch (e) { session = null; }
 
 function saveSession() {
@@ -207,8 +219,8 @@ async function fetchEvents() {
 async function loadData() {
   const btn = $("refreshBtn"); btn.disabled = true; btn.textContent = "Loading…";
   try {
-    const evs = await fetchEvents();
-    render(evs);
+    allEvents = await fetchEvents();
+    renderFiltered();
   } catch (e) {
     if (e.message === "PERMISSION") {
       $("emptyNote").textContent = "veroEvents পড়ার অনুমতি নেই — Firestore rules-এ veroEvents snippet যোগ করা হয়েছে কিনা দেখুন (firestore-rules-vero.txt), অথবা আবার login করুন।";
@@ -216,6 +228,35 @@ async function loadData() {
     } else $("emptyNote").textContent = "ডেটা আনা যায়নি: " + e.message;
   } finally { btn.disabled = false; btn.textContent = "↻ Refresh · রিফ্রেশ"; }
 }
+
+function renderFiltered() {
+  // Show Web tab only when web events exist; fall back to All if it vanishes.
+  const hasWeb = allEvents.some(e => e.platform === "web");
+  const webBtn = document.querySelector('#platformTabs button[data-platform="web"]');
+  webBtn.classList.toggle("hidden", !hasWeb);
+  if (!hasWeb && activePlatform === "web") activePlatform = "all";
+  document.querySelectorAll("#platformTabs button").forEach(b => {
+    b.classList.toggle("active", b.dataset.platform === activePlatform);
+    const p = b.dataset.platform;
+    const n = p === "all" ? allEvents.length
+      : allEvents.filter(e => e.platform === p).length;
+    const label = { all: "সব (All)", android: "Android", windows: "PC (Windows)", web: "Web" }[p];
+    b.innerHTML = "";
+    b.append(document.createTextNode(label));
+    const cnt = document.createElement("span");
+    cnt.className = "cnt"; cnt.textContent = n.toLocaleString();
+    b.appendChild(cnt);
+  });
+  const evs = activePlatform === "all" ? allEvents
+    : allEvents.filter(e => e.platform === activePlatform);
+  render(evs);
+}
+document.querySelectorAll("#platformTabs button").forEach(b => {
+  b.addEventListener("click", () => {
+    activePlatform = b.dataset.platform;
+    renderFiltered();
+  });
+});
 
 function render(evs) {
   const now = Date.now(), DAY = 864e5;
@@ -263,7 +304,8 @@ function render(evs) {
     tb.appendChild(tr);
   });
   $("emptyNote").textContent = evs.length ? "" :
-    "এখনো কোনো event নেই। Vero অ্যাপ থেকে event পাঠানো শুরু হলে এখানে সব দেখা যাবে।";
+    (allEvents.length ? "এই প্ল্যাটফর্মে এখনো কোনো event নেই।" :
+    "এখনো কোনো event নেই। Vero অ্যাপ থেকে event পাঠানো শুরু হলে এখানে সব দেখা যাবে।");
 }
 function short(s) { s = s ? String(s) : "—"; return s.length > 10 ? s.slice(0, 10) + "…" : s; }
 function fmtTime(t) {
