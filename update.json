@@ -1,0 +1,8 @@
+{
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "apkUrl": "https://github.com/dipu69-star/vero/releases/download/v1.0.2/Vero.apk",
+  "sha256": "207808534835383457f0ccaff4818338f5a56784dd95f8f6661036c2ca6c5a85",
+  "sizeBytes": 477157,
+  "notes": "Bookmark long-press menus with folders (open in new/private tab, edit, copy link, add page/folder), and in-app auto-update: future updates download and install inside Vero."
+}
